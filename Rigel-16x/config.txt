@@ -1,0 +1,3 @@
+[Positivo] La textura Rigel-16x cuenta con su propio SkyBox.
+Port de Java: L§3Rigel §b♛ §b[16x], 1Sumoves §bSoundpack.
+Incluye versiones para OptiCraft y UWP.
