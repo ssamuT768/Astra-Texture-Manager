@@ -1,0 +1,3 @@
+[Positivo] La textura FruitFul-32x cuenta con su propio SkyBox.
+Port de Java: bS§dat§5i§3sf§ey§aer, !        §3FruitFul §8[§f32x§8].
+Incluye versiones para OptiCraft y UWP.
