@@ -1,0 +1,3 @@
+[Positivo] La textura Atlas-16x cuenta con su propio SkyBox.
+Port de Java: !               §5Atlas §4 16x, m e o w.
+Incluye versiones para OptiCraft y UWP.
