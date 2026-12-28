@@ -1,0 +1,3 @@
+[Positivo] La textura Obsidian-512x cuenta con su propio SkyBox.
+Port de Java: bS§dat§5i§3sf§ey§aer, obsidian.
+Incluye versiones para OptiCraft y UWP.
