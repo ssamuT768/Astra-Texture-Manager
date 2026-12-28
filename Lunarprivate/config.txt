@@ -1,0 +1,3 @@
+[Positivo] La textura LunarPrivate-16x cuenta con su propio SkyBox.
+Port de Java: bS§dat§5i§3sf§ey§aer V2, YAMA PRIVATE V2.6 Lunar Edition.
+Incluye versiones para OptiCraft y UWP.
