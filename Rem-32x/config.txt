@@ -1,0 +1,4 @@
+[Positivo] La textura Rem-32x cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+Incluye versiones para OptiCraft y UWP.
+Este texturepack es de ANIME.
