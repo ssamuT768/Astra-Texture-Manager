@@ -1,0 +1,3 @@
+[Positivo] La textura Zerotwo-32x cuenta con su propio SkyBox.
+Port de Java: ! §dZero §cTwo, sound.
+Incluye versiones para OptiCraft y UWP.
