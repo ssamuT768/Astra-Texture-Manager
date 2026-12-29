@@ -1,0 +1,3 @@
+[Positivo] La textura alya-16x cuenta con su propio SkyBox.
+Port de Java: !      §fAlya §3v2 §f[§f16x§f], bS§dat§5i§3sf§ey§aer V2.
+Incluye versiones para OptiCraft y UWP.
