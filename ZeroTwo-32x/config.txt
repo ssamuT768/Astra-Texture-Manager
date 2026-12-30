@@ -2,4 +2,5 @@
 Esta textura es un Port de texturas de java 1.8.9 PvP
 Incluye versiones para OptiCraft y UWP.
 [Tag] Anime #7c3aed
+[Tag] +18 #cb4aff
 Este texturepack es de ANIME.

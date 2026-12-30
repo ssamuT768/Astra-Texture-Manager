@@ -1,0 +1,4 @@
+[Negativo] La textura Homa-32x no cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+Incluye versiones para OptiCraft y UWP.
+[Tag] Red #ef4444
