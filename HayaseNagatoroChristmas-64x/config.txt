@@ -1,0 +1,5 @@
+[Positivo] La textura HayaseNagatoroChristmas-64x cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+Incluye versiones para OptiCraft y UWP.
+[Tag] Anime #7c3aed
+Este texturepack es de ANIME.
