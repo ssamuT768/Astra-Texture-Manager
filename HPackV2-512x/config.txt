@@ -1,0 +1,5 @@
+[Positivo] La textura HPackV2-512x cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+[Tag] +18 #cb4aff
+[Tag] Anime #7c3aed
+Incluye versiones para OptiCraft y UWP.
