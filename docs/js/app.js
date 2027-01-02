@@ -27,6 +27,16 @@ const grid=l=>l.length?h('div',{className:'grid'},...l.map(card)):h('p',{textCon
 const search=()=>h('input',{placeholder:'Buscar texturas…',value:q,ariaLabel:'Buscar',onkeydown:e=>{if(e.key=='Enter'){q=e.target.value;res=tag='';location.hash='#/packs';route()}}});
 const allTags=()=>[...new Map(packs.flatMap(p=>p.tags).map(t=>[t[1],t])).values()];
 const quick=(label,set)=>h('button',{className:'btn',textContent:label,onclick:()=>{q=res=tag='';set();location.hash='#/packs';route()}});
+/* descarga directa del .exe de la última release */
+async function downloadApp(btn){
+  const label=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Descargando…'}
+  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-cache'});if(!r.ok)throw 0;
+  const j=await r.json(),a=j.assets?.find(x=>/\.exe$/i.test(x.name));
+  if(!a?.browser_download_url)throw 0;
+  const ael=h('a',{href:a.browser_download_url,download:a.name,rel:'noopener'});document.body.append(ael);ael.click();ael.remove()}
+  catch{location.href=`https://github.com/${REPO}/releases/latest`}
+  finally{if(btn){btn.disabled=false;btn.textContent=label||'Descargar la app'}}}
+document.getElementById('dl-app')?.addEventListener('click',e=>{e.preventDefault();downloadApp(e.currentTarget)});
 function home(){const sec=(t,l)=>l.length?[h('h2',{textContent:t}),grid(l.slice(0,8))]:[];
 app.replaceChildren(h('section',{className:'hero'},h('h1',{innerHTML:'Texturas PvP para <span class="g">MCPE 0.15.10</span>'}),h('p',{textContent:'Cielos SkyBox, espadas, bloques y más. Elige tu pack y aplícalo con Astra Texture Manager.'}),search(),
 h('div',{className:'row center'},...[...new Set(packs.map(p=>p.res).filter(Boolean))].map(r=>quick(r+'x',()=>res=r)),...allTags().map(t=>quick(t[1],()=>tag=t[1])))),
@@ -75,25 +85,60 @@ h('p',{textContent:'Elige la versión del juego. El archivo se descargará como 
 h('div',{className:'row center'},
 h('button',{className:'btn main',textContent:'Opticraft',onclick:()=>downloadVariant(p,'opticraft')}),
 h('button',{className:'btn main',textContent:'McLauncher/BedrockLauncher',onclick:()=>downloadVariant(p,'uwp')})))}
+/* carrusel estilo PvPRP: video + imágenes en un solo slider */
+function carousel(p){
+  const slides=[];
+  if(p.vid)slides.push({type:'video',id:p.vid});
+  for(const src of p.pics)slides.push({type:'img',src});
+  if(!slides.length)return h('div',{className:'box',textContent:'No hay contenido disponible'});
+  let i=0,playing=false;
+  const stage=h('div',{className:'car-stage'}),dots=h('div',{className:'car-dots'});
+  const prev=h('button',{className:'car-arr car-prev',type:'button',ariaLabel:'Anterior',textContent:'‹'});
+  const next=h('button',{className:'car-arr car-next',type:'button',ariaLabel:'Siguiente',textContent:'›'});
+  function show(n){
+    i=(n+slides.length)%slides.length;playing=false;
+    const s=slides[i];stage.replaceChildren();
+    if(s.type==='video'){
+      const poster=h('button',{className:'poster',type:'button',ariaLabel:'Reproducir video'},
+        h('img',{src:ytImg(s.id),alt:p.name}),h('span',{textContent:'▶'}));
+      poster.onclick=()=>{
+        if(location.protocol==='file:')return open('https://www.youtube.com/watch?v='+s.id,'_blank');
+        playing=true;
+        stage.replaceChildren(h('iframe',{src:`https://www.youtube-nocookie.com/embed/${s.id}?autoplay=1`,allow:'autoplay; fullscreen; encrypted-media',allowFullscreen:true,title:'Video de '+p.name,referrerPolicy:'strict-origin-when-cross-origin'}));
+      };
+      stage.append(poster);
+    }else stage.append(h('img',{className:'car-img',src:s.src,alt:p.name}));
+    [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i));
+    prev.style.display=next.style.display=slides.length>1?'':'none';
+  }
+  slides.forEach((_,j)=>{const d=h('button',{className:'car-dot',type:'button',ariaLabel:'Slide '+(j+1)});d.onclick=()=>show(j);dots.append(d)});
+  prev.onclick=()=>show(i-1);next.onclick=()=>show(i+1);
+  // swipe táctil
+  let x0=null;stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  stage.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)show(i+(dx<0?1:-1))},{passive:true});
+  show(0);
+  return h('div',{className:'carousel'},stage,prev,next,slides.length>1&&dots);
+}
 function pack(name){const p=packs.find(x=>x.name==name);if(!p)return app.replaceChildren(h('h2',{textContent:'Textura no encontrada'}));
-const big=p.pics[0]&&h('img',{className:'big',src:p.pics[0],alt:name});
-let video;
-if(p.vid){video=h('button',{className:'poster',ariaLabel:'Reproducir video'},h('img',{src:ytImg(p.vid),alt:name}),h('span',{textContent:'▶'}));
-video.onclick=()=>{if(location.protocol=='file:')return open('https://www.youtube.com/watch?v='+p.vid,'_blank');
-video.replaceWith(h('iframe',{src:`https://www.youtube-nocookie.com/embed/${p.vid}?autoplay=1`,allow:'autoplay; fullscreen; encrypted-media',allowFullscreen:true,title:'Video de '+name,referrerPolicy:'strict-origin-when-cross-origin'}))}}
 const linked=t=>t.split(/(https:\/\/\S+)/).map((x,i)=>i%2?h('a',{href:x,target:'_blank',rel:'noopener',textContent:x}):x);
 const step=(n,title,...k)=>h('section',{className:'box step'},h('i',{textContent:n}),h('h3',{textContent:title}),...k);
-const release='https://github.com/'+REPO+'/releases/latest';
+const recs=packs.filter(x=>x!==p).sort(()=>Math.random()-.5).slice(0,4);
+const recCard=r=>h('a',{className:'rec',href:'#/pack/'+encodeURIComponent(r.name)},
+  thumb(r)?h('img',{src:thumb(r),loading:'lazy',alt:r.name}):h('span',{className:'ph',textContent:'✦'}),
+  h('div',{},h('b',{textContent:r.name}),h('span',{className:'row'},r.res&&chip([0,r.res+'x','#3b9bea']),...r.tags.slice(0,2).map(chip))));
 app.replaceChildren(h('h2',{textContent:name}),h('div',{className:'pack'},
-h('div',{className:'col'},video,big,p.pics.length>1&&h('div',{className:'thumbs'},...p.pics.map(src=>h('img',{src,alt:'',onclick:()=>big.src=src}))),!video&&!big&&h('div',{className:'box',textContent:'No hay contenido disponible'}),
-step(1,'Instala la app',h('p',{textContent:'Descarga Astra Texture Manager e instálalo. Solo se hace una vez.'}),h('p',{},h('a',{className:'btn',href:release,textContent:'Descargar la app'}))),
-step(2,'Descarga la textura',h('p',{textContent:'Pulsa Download, elige Computadora → Tengo la App (o Descarga Manual si prefieres el zip).'})),
-step(3,'Cómo usar la textura',h('ol',{},...['Cierra Minecraft si está abierto.','Elige la carpeta del juego la primera vez.','Pulsa Aplicar y espera a que termine la barra.','El juego se abre solo. Para volver atrás, usa Volver a default.'].map(t=>h('li',{textContent:t}))))),
-h('aside',{className:'col box'},h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),...p.tags.map(chip)),
-h('button',{className:'btn main',textContent:'⬇ Download',onclick:()=>openDownload(p)}),
-h('small',{textContent:'Con la app instalada, “Tengo la App” la abre y aplica la textura sola.'}),
-h('ul',{},...p.lines.map(l=>{const m=l.match(/^\[(positivo|negativo)\]\s*(.*)$/i);return h('li',{className:m?(m[1].toLowerCase()=='positivo'?'si':'no'):''},h('span',{},...linked(m?m[2]:l)))})))),
-h('h2',{textContent:'También te puede gustar'}),grid(packs.filter(x=>x!=p).sort(()=>Math.random()-.5).slice(0,4)))}
+h('div',{className:'col'},
+  carousel(p),
+  step(1,'Instala la app',h('p',{textContent:'Descarga Astra Texture Manager e instálalo. Solo se hace una vez.'}),
+    h('p',{},h('button',{className:'btn',type:'button',textContent:'Descargar la app',onclick:e=>downloadApp(e.currentTarget)}))),
+  step(2,'Descarga la textura',h('p',{textContent:'Pulsa Download, elige Computadora → Tengo la App (o Descarga Manual si prefieres el zip).'})),
+  step(3,'Cómo usar la textura',h('ol',{},...['Cierra Minecraft si está abierto.','Elige la carpeta del juego la primera vez.','Pulsa Aplicar y espera a que termine la barra.','El juego se abre solo. Para volver atrás, usa Volver a default.'].map(t=>h('li',{textContent:t}))))),
+h('aside',{className:'col'},
+  h('div',{className:'box side-box'},h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),...p.tags.map(chip)),
+    h('button',{className:'btn main',type:'button',textContent:'⬇ Download',onclick:()=>openDownload(p)}),
+    h('small',{textContent:'Con la app instalada, “Tengo la App” la abre y aplica la textura sola.'}),
+    h('ul',{},...p.lines.map(l=>{const m=l.match(/^\[(positivo|negativo)\]\s*(.*)$/i);return h('li',{className:m?(m[1].toLowerCase()=='positivo'?'si':'no'):''},h('span',{},...linked(m?m[2]:l)))}))),
+  recs.length&&h('div',{className:'recs'},h('h3',{textContent:'También te puede gustar'}),...recs.map(recCard)))))}
 function faq(){app.replaceChildren(h('h2',{textContent:'Ayuda'}),...[['¿Cómo aplico una textura?','Instala Astra Texture Manager, entra a una textura y pulsa Download → Computadora → Tengo la App.'],['¿Para qué versión son?','Para Minecraft PE 0.15.10, en UWP y OptiCraft.'],['¿Puedo volver a la original?','Sí, con el botón Volver a default de la app.']].map(([a,b])=>h('details',{className:'box'},h('summary',{textContent:a}),h('p',{textContent:b}))))}
 function route(){const[,page,arg]=location.hash.split('/');scrollTo(0,0);page=='packs'?list():page=='pack'?pack(decodeURIComponent(arg??'')):page=='faq'?faq():home()}
 onhashchange=route;app.textContent='Cargando texturas…';load();
