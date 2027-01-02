@@ -26,3 +26,7 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:600}footer{color:#f
 .poster img{width:100%;height:100%;object-fit:cover}.poster span{position:absolute;top:50%;left:50%;translate:-50% -50%;width:76px;height:54px;border-radius:14px;background:#6d4cff;box-shadow:0 0 24px #6d4cffcc;display:grid;place-items:center;font-size:24px;color:#fff}.poster:hover span{background:#8466ff}
 .step{position:relative;padding-left:62px}.step>i{position:absolute;left:18px;top:18px;width:30px;height:30px;border-radius:50%;background:#6d4cff;display:grid;place-items:center;font:600 14px Poppins;font-style:normal}
 .step h3{margin-bottom:6px}.step ol{padding-left:18px}.step ol li{display:list-item;list-style:decimal}.step ol li:before{display:none}li a{color:#b79cff;word-break:break-all}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#05030f88;backdrop-filter:blur(10px);padding:16px}
+.modal-box{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.modal-box b{font:600 18px Montserrat,sans-serif}
+.modal-box p{color:#ffffffb0}
