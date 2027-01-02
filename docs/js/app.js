@@ -4,27 +4,31 @@ const url=p=>`https://raw.githubusercontent.com/${REPO}/HEAD/`+p.split('/').map(
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(Boolean));return e};
 const text=async p=>{const r=await fetch(url(p));return r.ok?(await r.text()).replace(/^\uFEFF|\0/g,''):''};
 let packs=[],failed=false,q='',res='',tag='',heroTimer=null;
+let api='';
+async function counter(){try{const t=(await text('docs/counter.txt')).trim().replace(/\/+$/,'');if(!/^https:\/\/[\w.-]+\.workers\.dev$/.test(t))return;api=t;
+const c=await(await fetch(api+'/counts',{signal:AbortSignal.timeout(4000)})).json();packs.forEach(p=>p.n=c[p.name]??0)}catch{}}
+const hit=name=>api&&fetch(api+'/hit',{method:'POST',body:name,keepalive:true}).catch(()=>{});
 async function load(){try{const r=await fetch(`https://api.github.com/repos/${REPO}/git/trees/HEAD?recursive=1`);if(!r.ok)throw 0;
 const d={};for(const{path,type}of(await r.json()).tree){const p=path.split('/');if(type=='blob'&&p.length>1&&p[0]!='docs')(d[p[0]]??=[]).push(path)}
 packs=(await Promise.all(Object.entries(d).filter(([,f])=>f.some(x=>/\/(uwp|opticraft)\/data(-\d+)?\.zip$/i.test(x))).map(async([name,f])=>{
-const find=n=>f.find(x=>x.toLowerCase()==(name+'/'+n).toLowerCase()),cf=find('config.txt')??find('configs.txt'),vf=find('video.txt');
-const[c,v]=await Promise.all([cf?text(cf):'',vf?text(vf):'']);
+const find=n=>f.find(x=>x.toLowerCase()==(name+'/'+n).toLowerCase()),cf=find('config.txt')??find('configs.txt'),vf=find('video.txt'),df=find('date.txt');
+const[c,v,date]=await Promise.all([cf?text(cf):'',vf?text(vf):'',df?text(df):'']);
 const lines=c.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),tags=lines.map(l=>l.match(/^\[tag\]\s*(.+?)\s*(#[0-9a-f]{6})$/i)).filter(Boolean);
 const zipsOf=(kind)=>{const re=new RegExp('/'+kind+'/','i'),list=f.filter(x=>re.test(x)&&/data(-\d+)?\.zip$/i.test(x));
 const parts=list.map(x=>[x,+(x.match(/data-(\d+)\.zip$/i)?.[1]??0)]).filter(p=>p[1]).sort((a,b)=>a[1]-b[1]);
 let data=list.find(x=>/\/data\.zip$/i.test(x));data=data?[data]:(parts.length&&parts.every((p,i)=>p[1]==i+1)?parts.map(p=>p[0]):[]);
 const bin=kind=='opticraft'?f.find(x=>/\/opticraft\/bin\.zip$/i.test(x)):null;return bin?[...data,bin]:data};
-return{name,tags,lines:lines.filter(l=>!/^\[tag\]/i.test(l)),res:name.match(/(\d+)x/i)?.[1]??'',sky:/^\[positivo\].*skybox/im.test(c),
+return{name,tags,date:date.trim(),n:0,lines:lines.filter(l=>!/^\[tag\]/i.test(l)),res:name.match(/(\d+)x/i)?.[1]??'',sky:/^\[positivo\].*skybox/im.test(c),
 vid:v.match(/(?:[?&]v=|youtu\.be\/|\/(?:shorts|embed|live)\/)([\w-]{11})/)?.[1],
 pics:f.filter(x=>/\/images\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(x)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(url),
-zips:{uwp:zipsOf('uwp'),opticraft:zipsOf('opticraft')}}})))}catch{failed=true}route()}
+zips:{uwp:zipsOf('uwp'),opticraft:zipsOf('opticraft')}}})));await counter()}catch{failed=true}route()}
 const chip=m=>{const s=h('span',{className:'lg',textContent:m[1]});s.style.setProperty('--c',m[2]);return s};
 const ytImg=id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const thumb=p=>p.pics[0]||(p.vid?ytImg(p.vid):'');
 const card=p=>h('a',{className:'card',href:'#/pack/'+encodeURIComponent(p.name)},
   thumb(p)?h('img',{src:thumb(p),loading:'lazy',alt:p.name}):h('span',{className:'ph',textContent:'✦'}),
   h('div',{className:'card-body'},h('b',{textContent:p.name}),
-    h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),p.sky&&chip([0,'SkyBox','#22c55e']),...p.tags.slice(0,3).map(chip))));
+    h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),p.sky&&chip([0,'SkyBox','#22c55e']),...p.tags.slice(0,3).map(chip),p.n>0&&chip([0,'⬇ '+p.n,'#9ca3af']))));
 const grid2=l=>l.length?h('div',{className:'grid-2'},...l.map(card)):h('p',{textContent:failed?'No se pudo cargar la lista.':'No hay texturas.'});
 const grid=l=>l.length?h('div',{className:'grid'},...l.map(card)):h('p',{textContent:failed?'No se pudo cargar la lista. Espera unos minutos y recarga.':'No hay texturas para mostrar.'});
 const allTags=()=>[...new Map(packs.flatMap(p=>p.tags).map(t=>[t[1],t])).values()];
@@ -65,8 +69,8 @@ function heroBanner(list){
 function home(){
   clearInterval(heroTimer);
   const withArt=packs.filter(p=>thumb(p));
-  const recent=[...packs].slice(-8).reverse();
-  const popular=[...packs].filter(p=>p.sky).concat(packs.filter(p=>!p.sky)).slice(0,8);
+  const recent=[...packs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  const popular=[...packs].sort((a,b)=>b.n-a.n).slice(0,8);
   const tags=allTags();
   const tagCard=t=>{
     const sample=packs.find(p=>p.tags.some(x=>x[1]===t[1])&&thumb(p))||packs.find(p=>thumb(p));
@@ -84,7 +88,7 @@ function home(){
         h('a',{className:'feat-card',href:'#/packs',onclick:()=>{tag='';q=res='';}},
           popular[0]&&thumb(popular[0])?h('img',{src:thumb(popular[0]),alt:''}):h('span'),
           h('div',{className:'lab'},h('span',{textContent:'POPULARES'}),popular[0]?.name||'SkyBox')))),
-    tags.length?h('section',{},h('h2',{textContent:'Explorar por tag'}),h('div',{className:'tag-rail'},...tags.map(tagCard))):null,
+    tags.length?h('section',{},h('h2',{textContent:'Explorar por tag'}),h('div',{className:'tag-rail'},...tags.map(tagCard))):'',
     h('h2',{textContent:'Recientes'}),grid2(recent),
     h('h2',{textContent:'Populares'}),grid2(popular),
     h('h2',{textContent:'Todas las texturas'}),grid2(packs)
@@ -120,7 +124,7 @@ async function downloadVariant(p,kind){const paths=p.zips[kind];if(!paths?.lengt
 closeModal();
 try{const files=[];for(const path of paths){const r=await fetch(url(path));if(!r.ok)throw 0;files.push({name:path.split('/').pop(),data:new Uint8Array(await r.arrayBuffer())})}
 const blob=new Blob([files.length==1?files[0].data:zipStore(files)],{type:'application/zip'});
-const a=h('a',{href:URL.createObjectURL(blob),download:p.name+'.zip'});a.click();URL.revokeObjectURL(a.href)}
+const a=h('a',{href:URL.createObjectURL(blob),download:p.name+'.zip'});a.click();URL.revokeObjectURL(a.href);hit(p.name)}
 catch{alert('No se pudo descargar. Revisa tu conexión.')}}
 function openDownload(p){
 modal('¿Desde dónde descargas?',
@@ -138,7 +142,7 @@ modal('Descarga Manual',
 h('p',{textContent:'Elige la versión del juego. El archivo se descargará como '+p.name+'.zip'}),
 h('div',{className:'row center'},
 h('button',{className:'btn main',textContent:'Opticraft',onclick:()=>downloadVariant(p,'opticraft')}),
-h('button',{className:'btn main',textContent:'McLauncher/BedrockLauncher',onclick:()=>downloadVariant(p,'uwp')})))}
+h('button',{className:'btn main',textContent:'UWP (launchers)',onclick:()=>downloadVariant(p,'uwp')})))}
 function carousel(p){
   const slides=[];
   if(p.vid)slides.push({type:'video',id:p.vid});
@@ -185,13 +189,13 @@ h('div',{className:'col'},
   step(2,'Descarga la textura',h('p',{textContent:'Pulsa Download, elige Computadora → Tengo la App (o Descarga Manual si prefieres el zip).'})),
   step(3,'Cómo usar la textura',h('ol',{},...['Cierra Minecraft si está abierto.','Elige la carpeta del juego la primera vez.','Pulsa Aplicar y espera a que termine la barra.','El juego se abre solo. Para volver atrás, usa Volver a default.'].map(t=>h('li',{textContent:t}))))),
 h('aside',{className:'col'},
-  h('div',{className:'box side-box'},h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),...p.tags.map(chip)),
+  h('div',{className:'box side-box'},h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),...p.tags.map(chip),p.n>0&&chip([0,'⬇ '+p.n,'#9ca3af'])),
     h('button',{className:'btn main',type:'button',textContent:'⬇ Download',onclick:()=>openDownload(p)}),
     h('small',{textContent:'Con la app instalada, “Tengo la App” la abre y aplica la textura sola.'}),
     h('ul',{},...p.lines.map(l=>{const m=l.match(/^\[(positivo|negativo)\]\s*(.*)$/i);return h('li',{className:m?(m[1].toLowerCase()=='positivo'?'si':'no'):''},h('span',{},...linked(m?m[2]:l)))}))),
   recs.length&&h('div',{className:'recs'},h('h3',{textContent:'También te puede gustar'}),...recs.map(recCard)))))}
 function faq(){clearInterval(heroTimer);app.replaceChildren(h('h2',{textContent:'Ayuda'}),...[['¿Cómo aplico una textura?','Instala Astra Texture Manager, entra a una textura y pulsa Download → Computadora → Tengo la App.'],['¿Para qué versión son?','Para Minecraft PE 0.15.10, en UWP y OptiCraft.'],['¿Puedo volver a la original?','Sí, con el botón Volver a default de la app.']].map(([a,b])=>h('details',{className:'box'},h('summary',{textContent:a}),h('p',{textContent:b}))))}
-function route(){const[,page,arg]=location.hash.split('/');scrollTo(0,0);page=='packs'?list():page=='pack'?pack(decodeURIComponent(arg??'')):page=='faq'?faq():home()}
+function route(){const[,page,arg]=location.hash.split('/');scrollTo(0,0);banner();if(page=='terminos'||page=='politicas'){clearInterval(heroTimer);return page=='terminos'?legal(['Términos y condiciones','Terms and conditions','Termos e condições'][L[lang]],TERMS):legal(['Políticas de uso','Usage policy','Políticas de uso'][L[lang]],POLICY)}page=='packs'?list():page=='pack'?pack(decodeURIComponent(arg??'')):page=='faq'?faq():home()}
 onhashchange=route;app.textContent='Cargando texturas…';load();
 const c=document.getElementById('s'),x=c.getContext('2d'),st=Array.from({length:120},()=>[Math.random(),Math.random(),Math.random()*7]),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 (function draw(t){c.width=innerWidth;c.height=innerHeight;x.fillStyle='#fff';for(const[a,b,f]of st){x.globalAlpha=still?.35:Math.max(0,Math.sin(t/900+f)*.5);x.fillRect(a*c.width,b*c.height,1.5,1.5)}requestAnimationFrame(draw)})(0);
