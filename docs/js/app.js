@@ -32,15 +32,20 @@ const card=p=>h('a',{className:'card',href:'#/pack/'+encodeURIComponent(p.name)}
 const grid2=l=>l.length?h('div',{className:'grid-2'},...l.map(card)):h('p',{textContent:failed?'No se pudo cargar la lista.':'No hay texturas.'});
 const grid=l=>l.length?h('div',{className:'grid'},...l.map(card)):h('p',{textContent:failed?'No se pudo cargar la lista. Espera unos minutos y recarga.':'No hay texturas para mostrar.'});
 const allTags=()=>[...new Map(packs.flatMap(p=>p.tags).map(t=>[t[1],t])).values()];
-async function downloadApp(btn){
-  const label=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Descargando…'}
+function downloadApp(){
+  modal('Elige tu versión',
+    h('p',{textContent:'¿Tu Windows es de 64 o de 32 bits?'}),
+    h('div',{className:'row center'},
+      h('button',{className:'btn main',type:'button',textContent:'64 bits',onclick:()=>downloadSetup('x64')}),
+      h('button',{className:'btn main',type:'button',textContent:'32 bits',onclick:()=>downloadSetup('x86')})))}
+async function downloadSetup(arch){
+  closeModal();
   try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-cache'});if(!r.ok)throw 0;
-  const j=await r.json(),a=j.assets?.find(x=>/\.exe$/i.test(x.name));
+  const a=(await r.json()).assets?.find(x=>x.name===`AstraTextureManager_Setup_${arch}.exe`);
   if(!a?.browser_download_url)throw 0;
   const ael=h('a',{href:a.browser_download_url,download:a.name,rel:'noopener'});document.body.append(ael);ael.click();ael.remove()}
-  catch{location.href=`https://github.com/${REPO}/releases/latest`}
-  finally{if(btn){btn.disabled=false;btn.textContent=label||'Descargar la app'}}}
-document.getElementById('dl-app')?.addEventListener('click',e=>{e.preventDefault();downloadApp(e.currentTarget)});
+  catch{location.href=`https://github.com/${REPO}/releases/latest`}}
+document.getElementById('dl-app')?.addEventListener('click',e=>{e.preventDefault();downloadApp()});
 document.getElementById('search-btn')?.addEventListener('click',()=>{location.hash='#/packs';setTimeout(()=>document.querySelector('.search-bar input')?.focus(),50)});
 
 function heroBanner(list){
@@ -185,7 +190,7 @@ app.replaceChildren(h('h2',{textContent:name}),h('div',{className:'pack'},
 h('div',{className:'col'},
   carousel(p),
   step(1,'Instala la app',h('p',{textContent:'Descarga Astra Texture Manager e instálalo. Solo se hace una vez.'}),
-    h('p',{},h('button',{className:'btn',type:'button',textContent:'Descargar la app',onclick:e=>downloadApp(e.currentTarget)}))),
+    h('p',{},h('button',{className:'btn',type:'button',textContent:'Descargar la app',onclick:e=>downloadApp()}))),
   step(2,'Descarga la textura',h('p',{textContent:'Pulsa Download, elige Computadora → Tengo la App (o Descarga Manual si prefieres el zip).'})),
   step(3,'Cómo usar la textura',h('ol',{},...['Cierra Minecraft si está abierto.','Elige la carpeta del juego la primera vez.','Pulsa Aplicar y espera a que termine la barra.','El juego se abre solo. Para volver atrás, usa Volver a default.'].map(t=>h('li',{textContent:t}))))),
 h('aside',{className:'col'},
