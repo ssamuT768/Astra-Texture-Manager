@@ -74,29 +74,34 @@ function heroBanner(list){
 function home(){
   clearInterval(heroTimer);
   const withArt=packs.filter(p=>thumb(p));
-  const recent=[...packs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
-  const popular=[...packs].sort((a,b)=>b.n-a.n).slice(0,8);
-  const tags=allTags();
+  const byDate=[...packs].sort((a,b)=>b.date.localeCompare(a.date)),byUse=[...packs].sort((a,b)=>b.n-a.n);
+  // cada textura sale una sola vez en la página (el carrusel de arriba no cuenta)
+  const used=new Set();
+  const take=(l,max=Infinity)=>{const out=l.filter(p=>!used.has(p.name)).slice(0,max);out.forEach(p=>used.add(p.name));return out};
+  const withThumb=l=>l.filter(p=>thumb(p));
+  const [newest]=take(withThumb(byDate),1),[top]=take(withThumb(byUse),1);
+  const featCard=(label,p)=>p?h('a',{className:'feat-card',href:'#/pack/'+encodeURIComponent(p.name)},
+    h('img',{src:thumb(p),alt:p.name}),h('div',{className:'lab'},h('span',{textContent:label}),p.name)):'';
+  // las tags con menos texturas eligen portada primero
+  const tags=allTags(),has=(p,t)=>p.tags.some(x=>x[1]===t[1]),covers=new Map();
+  [...tags].sort((a,b)=>withArt.filter(p=>has(p,a)).length-withArt.filter(p=>has(p,b)).length)
+    .forEach(t=>covers.set(t[1],take(withArt.filter(p=>has(p,t)),1)[0]));
   const tagCard=t=>{
-    const sample=packs.find(p=>p.tags.some(x=>x[1]===t[1])&&thumb(p))||packs.find(p=>thumb(p));
+    const cover=covers.get(t[1]);
     return h('a',{className:'tag-card',href:'#/packs',onclick:()=>{tag=t[1];q=res='';}},
-      sample&&thumb(sample)?h('img',{src:thumb(sample),alt:t[1],loading:'lazy'}):h('span'),
+      cover?h('img',{src:thumb(cover),alt:t[1],loading:'lazy'}):h('span',{style:`position:absolute;inset:0;background:linear-gradient(135deg,${t[2]},#160d30)`}),
       h('b',{textContent:t[1]}));
   };
+  const section=(title,l)=>l.length?h('section',{},h('h2',{textContent:title}),grid2(l)):'';
+  const recent=take(byDate,8),popular=take(byUse,8),rest=take(packs);
   app.replaceChildren(
     heroBanner(withArt.length?withArt:packs),
-    h('section',{className:'feat'},
-      h('div',{className:'feat-row'},
-        h('a',{className:'feat-card',href:'#/packs',onclick:()=>{q=res=tag='';}},
-          recent[0]&&thumb(recent[0])?h('img',{src:thumb(recent[0]),alt:''}):h('span'),
-          h('div',{className:'lab'},h('span',{textContent:'RECIENTES'}),recent[0]?.name||'Texturas')),
-        h('a',{className:'feat-card',href:'#/packs',onclick:()=>{tag='';q=res='';}},
-          popular[0]&&thumb(popular[0])?h('img',{src:thumb(popular[0]),alt:''}):h('span'),
-          h('div',{className:'lab'},h('span',{textContent:'POPULARES'}),popular[0]?.name||'SkyBox')))),
+    h('section',{className:'feat'},h('div',{className:'feat-row'},featCard('RECIENTES',newest),featCard('POPULARES',top))),
     tags.length?h('section',{},h('h2',{textContent:'Explorar por tag'}),h('div',{className:'tag-rail'},...tags.map(tagCard))):'',
-    h('h2',{textContent:'Recientes'}),grid2(recent),
-    h('h2',{textContent:'Populares'}),grid2(popular),
-    h('h2',{textContent:'Todas las texturas'}),grid2(packs)
+    section('Recientes',recent),
+    section('Populares',popular),
+    section('Más texturas',rest),
+    packs.length?'':grid2(packs)
   );
 }
 function list(){
