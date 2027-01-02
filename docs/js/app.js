@@ -3,7 +3,7 @@ const REPO='ssamuT768/Astra-Texture-Manager',app=document.getElementById('app');
 const url=p=>`https://raw.githubusercontent.com/${REPO}/HEAD/`+p.split('/').map(encodeURIComponent).join('/');
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(Boolean));return e};
 const text=async p=>{const r=await fetch(url(p));return r.ok?(await r.text()).replace(/^\uFEFF|\0/g,''):''};
-let packs=[],failed=false,q='',res='',tag='';
+let packs=[],failed=false,q='',res='',tag='',heroTimer=null;
 async function load(){try{const r=await fetch(`https://api.github.com/repos/${REPO}/git/trees/HEAD?recursive=1`);if(!r.ok)throw 0;
 const d={};for(const{path,type}of(await r.json()).tree){const p=path.split('/');if(type=='blob'&&p.length>1&&p[0]!='docs')(d[p[0]]??=[]).push(path)}
 packs=(await Promise.all(Object.entries(d).filter(([,f])=>f.some(x=>/\/(uwp|opticraft)\/data(-\d+)?\.zip$/i.test(x))).map(async([name,f])=>{
@@ -20,14 +20,14 @@ pics:f.filter(x=>/\/images\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(x)).sort((a,b)=>
 zips:{uwp:zipsOf('uwp'),opticraft:zipsOf('opticraft')}}})))}catch{failed=true}route()}
 const chip=m=>{const s=h('span',{className:'lg',textContent:m[1]});s.style.setProperty('--c',m[2]);return s};
 const ytImg=id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-const thumb=p=>p.vid?ytImg(p.vid):p.pics[0];
-const card=p=>h('a',{className:'card',href:'#/pack/'+encodeURIComponent(p.name)},thumb(p)?h('img',{src:thumb(p),loading:'lazy',alt:p.name}):h('span',{className:'ph',textContent:'✦'}),
-h('div',{},h('b',{textContent:p.name}),h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),p.sky&&chip([0,'SkyBox','#22c55e']),...p.tags.map(chip))));
+const thumb=p=>p.pics[0]||(p.vid?ytImg(p.vid):'');
+const card=p=>h('a',{className:'card',href:'#/pack/'+encodeURIComponent(p.name)},
+  thumb(p)?h('img',{src:thumb(p),loading:'lazy',alt:p.name}):h('span',{className:'ph',textContent:'✦'}),
+  h('div',{className:'card-body'},h('b',{textContent:p.name}),
+    h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),p.sky&&chip([0,'SkyBox','#22c55e']),...p.tags.slice(0,3).map(chip))));
+const grid2=l=>l.length?h('div',{className:'grid-2'},...l.map(card)):h('p',{textContent:failed?'No se pudo cargar la lista.':'No hay texturas.'});
 const grid=l=>l.length?h('div',{className:'grid'},...l.map(card)):h('p',{textContent:failed?'No se pudo cargar la lista. Espera unos minutos y recarga.':'No hay texturas para mostrar.'});
-const search=()=>h('input',{placeholder:'Buscar texturas…',value:q,ariaLabel:'Buscar',onkeydown:e=>{if(e.key=='Enter'){q=e.target.value;res=tag='';location.hash='#/packs';route()}}});
 const allTags=()=>[...new Map(packs.flatMap(p=>p.tags).map(t=>[t[1],t])).values()];
-const quick=(label,set)=>h('button',{className:'btn',textContent:label,onclick:()=>{q=res=tag='';set();location.hash='#/packs';route()}});
-/* descarga directa del .exe de la última release */
 async function downloadApp(btn){
   const label=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Descargando…'}
   try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-cache'});if(!r.ok)throw 0;
@@ -37,14 +37,68 @@ async function downloadApp(btn){
   catch{location.href=`https://github.com/${REPO}/releases/latest`}
   finally{if(btn){btn.disabled=false;btn.textContent=label||'Descargar la app'}}}
 document.getElementById('dl-app')?.addEventListener('click',e=>{e.preventDefault();downloadApp(e.currentTarget)});
-function home(){const sec=(t,l)=>l.length?[h('h2',{textContent:t}),grid(l.slice(0,8))]:[];
-app.replaceChildren(h('section',{className:'hero'},h('h1',{innerHTML:'Texturas PvP para <span class="g">MCPE 0.15.10</span>'}),h('p',{textContent:'Cielos SkyBox, espadas, bloques y más. Elige tu pack y aplícalo con Astra Texture Manager.'}),search(),
-h('div',{className:'row center'},...[...new Set(packs.map(p=>p.res).filter(Boolean))].map(r=>quick(r+'x',()=>res=r)),...allTags().map(t=>quick(t[1],()=>tag=t[1])))),
-...sec('Texturas con SkyBox',packs.filter(p=>p.sky)),...sec('Anime',packs.filter(p=>p.tags.some(t=>t[1]=='Anime'))),h('h2',{textContent:'Todas las texturas'}),grid(packs))}
-function list(){const out=h('div'),draw=()=>out.replaceChildren(grid(packs.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())&&(!res||p.res==res)&&(!tag||p.tags.some(t=>t[1]==tag)))));
-const sel=(label,vals,cur,set)=>h('select',{ariaLabel:label,onchange:e=>{set(e.target.value);draw()}},h('option',{value:'',textContent:label}),...vals.map(([v,t])=>h('option',{value:v,textContent:t,selected:v==cur})));
-const s=search();s.oninput=()=>{q=s.value;draw()};
-app.replaceChildren(h('h2',{textContent:'Texturas'}),h('div',{className:'row'},s,sel('Resolución',[...new Set(packs.map(p=>p.res).filter(Boolean))].map(r=>[r,r+'x']),res,v=>res=v),sel('Tag',allTags().map(t=>[t[1],t[1]]),tag,v=>tag=v)),h('p',{textContent:' '}),out);draw()}
+document.getElementById('search-btn')?.addEventListener('click',()=>{location.hash='#/packs';setTimeout(()=>document.querySelector('.search-bar input')?.focus(),50)});
+
+function heroBanner(list){
+  const slides=list.filter(p=>thumb(p)).slice(0,8);
+  if(!slides.length)return h('div',{className:'hero-banner'},h('div',{className:'hero-info'},h('h2',{textContent:'Astra Packs'})));
+  let i=0;
+  const stage=h('div',{className:'hero-slides'}),dots=h('div',{className:'hero-dots'});
+  const nodes=slides.map((p,idx)=>{
+    const el=h('div',{className:'hero-slide'+(idx===0?' on':'')},
+      h('img',{src:thumb(p),alt:p.name}),
+      h('div',{className:'veil'}),
+      h('div',{className:'hero-info'},
+        h('h2',{textContent:p.name}),
+        h('span',{className:'row'},p.res&&chip([0,p.res+'x','#3b9bea']),p.sky&&chip([0,'SkyBox','#22c55e']),...p.tags.slice(0,4).map(chip)),
+        h('div',{className:'row'},
+          h('a',{className:'btn main',href:'#/pack/'+encodeURIComponent(p.name),textContent:'Ver textura'}),
+          h('button',{className:'btn main',type:'button',textContent:'⬇ Download',onclick:e=>{e.preventDefault();openDownload(p)}}))));
+    const d=h('button',{type:'button',className:idx===0?'on':'',ariaLabel:'Slide '+(idx+1)});
+    d.onclick=()=>go(idx);dots.append(d);stage.append(el);return el;
+  });
+  function go(n){i=(n+slides.length)%slides.length;nodes.forEach((el,j)=>el.classList.toggle('on',j===i));[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))}
+  clearInterval(heroTimer);heroTimer=setInterval(()=>go(i+1),5500);
+  return h('div',{className:'hero-banner'},stage,h('div',{className:'hero-fade'}),dots);
+}
+
+function home(){
+  clearInterval(heroTimer);
+  const withArt=packs.filter(p=>thumb(p));
+  const recent=[...packs].slice(-8).reverse();
+  const popular=[...packs].filter(p=>p.sky).concat(packs.filter(p=>!p.sky)).slice(0,8);
+  const tags=allTags();
+  const tagCard=t=>{
+    const sample=packs.find(p=>p.tags.some(x=>x[1]===t[1])&&thumb(p))||packs.find(p=>thumb(p));
+    return h('a',{className:'tag-card',href:'#/packs',onclick:()=>{tag=t[1];q=res='';}},
+      sample&&thumb(sample)?h('img',{src:thumb(sample),alt:t[1],loading:'lazy'}):h('span'),
+      h('b',{textContent:t[1]}));
+  };
+  app.replaceChildren(
+    heroBanner(withArt.length?withArt:packs),
+    h('section',{className:'feat'},
+      h('div',{className:'feat-row'},
+        h('a',{className:'feat-card',href:'#/packs',onclick:()=>{q=res=tag='';}},
+          recent[0]&&thumb(recent[0])?h('img',{src:thumb(recent[0]),alt:''}):h('span'),
+          h('div',{className:'lab'},h('span',{textContent:'RECIENTES'}),recent[0]?.name||'Texturas')),
+        h('a',{className:'feat-card',href:'#/packs',onclick:()=>{tag='';q=res='';}},
+          popular[0]&&thumb(popular[0])?h('img',{src:thumb(popular[0]),alt:''}):h('span'),
+          h('div',{className:'lab'},h('span',{textContent:'POPULARES'}),popular[0]?.name||'SkyBox')))),
+    tags.length?h('section',{},h('h2',{textContent:'Explorar por tag'}),h('div',{className:'tag-rail'},...tags.map(tagCard))):null,
+    h('h2',{textContent:'Recientes'}),grid2(recent),
+    h('h2',{textContent:'Populares'}),grid2(popular),
+    h('h2',{textContent:'Todas las texturas'}),grid2(packs)
+  );
+}
+function list(){
+  clearInterval(heroTimer);
+  const out=h('div'),draw=()=>out.replaceChildren(grid2(packs.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())&&(!res||p.res==res)&&(!tag||p.tags.some(t=>t[1]==tag)))));
+  const sel=(label,vals,cur,set)=>h('select',{ariaLabel:label,onchange:e=>{set(e.target.value);draw()}},h('option',{value:'',textContent:label}),...vals.map(([v,t])=>h('option',{value:v,textContent:t,selected:v==cur})));
+  const s=h('input',{placeholder:'Buscar texturas…',value:q,ariaLabel:'Buscar'});s.oninput=()=>{q=s.value;draw()};
+  app.replaceChildren(h('div',{className:'search-bar'},s),h('div',{className:'row center'},
+    sel('Resolución',[...new Set(packs.map(p=>p.res).filter(Boolean))].map(r=>[r,r+'x']),res,v=>res=v),
+    sel('Tag',allTags().map(t=>[t[1],t[1]]),tag,v=>tag=v)),h('p',{textContent:' '}),out);draw();
+}
 /* —— popups de descarga —— */
 function closeModal(){document.querySelector('.modal')?.remove()}
 function modal(title,...kids){closeModal();
@@ -85,25 +139,23 @@ h('p',{textContent:'Elige la versión del juego. El archivo se descargará como 
 h('div',{className:'row center'},
 h('button',{className:'btn main',textContent:'Opticraft',onclick:()=>downloadVariant(p,'opticraft')}),
 h('button',{className:'btn main',textContent:'McLauncher/BedrockLauncher',onclick:()=>downloadVariant(p,'uwp')})))}
-/* carrusel estilo PvPRP: video + imágenes en un solo slider */
 function carousel(p){
   const slides=[];
   if(p.vid)slides.push({type:'video',id:p.vid});
   for(const src of p.pics)slides.push({type:'img',src});
   if(!slides.length)return h('div',{className:'box',textContent:'No hay contenido disponible'});
-  let i=0,playing=false;
+  let i=0;
   const stage=h('div',{className:'car-stage'}),dots=h('div',{className:'car-dots'});
   const prev=h('button',{className:'car-arr car-prev',type:'button',ariaLabel:'Anterior',textContent:'‹'});
   const next=h('button',{className:'car-arr car-next',type:'button',ariaLabel:'Siguiente',textContent:'›'});
   function show(n){
-    i=(n+slides.length)%slides.length;playing=false;
+    i=(n+slides.length)%slides.length;
     const s=slides[i];stage.replaceChildren();
     if(s.type==='video'){
       const poster=h('button',{className:'poster',type:'button',ariaLabel:'Reproducir video'},
         h('img',{src:ytImg(s.id),alt:p.name}),h('span',{textContent:'▶'}));
       poster.onclick=()=>{
         if(location.protocol==='file:')return open('https://www.youtube.com/watch?v='+s.id,'_blank');
-        playing=true;
         stage.replaceChildren(h('iframe',{src:`https://www.youtube-nocookie.com/embed/${s.id}?autoplay=1`,allow:'autoplay; fullscreen; encrypted-media',allowFullscreen:true,title:'Video de '+p.name,referrerPolicy:'strict-origin-when-cross-origin'}));
       };
       stage.append(poster);
@@ -113,13 +165,12 @@ function carousel(p){
   }
   slides.forEach((_,j)=>{const d=h('button',{className:'car-dot',type:'button',ariaLabel:'Slide '+(j+1)});d.onclick=()=>show(j);dots.append(d)});
   prev.onclick=()=>show(i-1);next.onclick=()=>show(i+1);
-  // swipe táctil
   let x0=null;stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
   stage.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)show(i+(dx<0?1:-1))},{passive:true});
   show(0);
   return h('div',{className:'carousel'},stage,prev,next,slides.length>1&&dots);
 }
-function pack(name){const p=packs.find(x=>x.name==name);if(!p)return app.replaceChildren(h('h2',{textContent:'Textura no encontrada'}));
+function pack(name){clearInterval(heroTimer);const p=packs.find(x=>x.name==name);if(!p)return app.replaceChildren(h('h2',{textContent:'Textura no encontrada'}));
 const linked=t=>t.split(/(https:\/\/\S+)/).map((x,i)=>i%2?h('a',{href:x,target:'_blank',rel:'noopener',textContent:x}):x);
 const step=(n,title,...k)=>h('section',{className:'box step'},h('i',{textContent:n}),h('h3',{textContent:title}),...k);
 const recs=packs.filter(x=>x!==p).sort(()=>Math.random()-.5).slice(0,4);
@@ -139,8 +190,8 @@ h('aside',{className:'col'},
     h('small',{textContent:'Con la app instalada, “Tengo la App” la abre y aplica la textura sola.'}),
     h('ul',{},...p.lines.map(l=>{const m=l.match(/^\[(positivo|negativo)\]\s*(.*)$/i);return h('li',{className:m?(m[1].toLowerCase()=='positivo'?'si':'no'):''},h('span',{},...linked(m?m[2]:l)))}))),
   recs.length&&h('div',{className:'recs'},h('h3',{textContent:'También te puede gustar'}),...recs.map(recCard)))))}
-function faq(){app.replaceChildren(h('h2',{textContent:'Ayuda'}),...[['¿Cómo aplico una textura?','Instala Astra Texture Manager, entra a una textura y pulsa Download → Computadora → Tengo la App.'],['¿Para qué versión son?','Para Minecraft PE 0.15.10, en UWP y OptiCraft.'],['¿Puedo volver a la original?','Sí, con el botón Volver a default de la app.']].map(([a,b])=>h('details',{className:'box'},h('summary',{textContent:a}),h('p',{textContent:b}))))}
+function faq(){clearInterval(heroTimer);app.replaceChildren(h('h2',{textContent:'Ayuda'}),...[['¿Cómo aplico una textura?','Instala Astra Texture Manager, entra a una textura y pulsa Download → Computadora → Tengo la App.'],['¿Para qué versión son?','Para Minecraft PE 0.15.10, en UWP y OptiCraft.'],['¿Puedo volver a la original?','Sí, con el botón Volver a default de la app.']].map(([a,b])=>h('details',{className:'box'},h('summary',{textContent:a}),h('p',{textContent:b}))))}
 function route(){const[,page,arg]=location.hash.split('/');scrollTo(0,0);page=='packs'?list():page=='pack'?pack(decodeURIComponent(arg??'')):page=='faq'?faq():home()}
 onhashchange=route;app.textContent='Cargando texturas…';load();
-const c=document.getElementById('s'),x=c.getContext('2d'),st=Array.from({length:150},()=>[Math.random(),Math.random(),Math.random()*7]),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-(function draw(t){c.width=innerWidth;c.height=innerHeight;x.fillStyle='#fff';for(const[a,b,f]of st){x.globalAlpha=still?.5:Math.max(0,Math.sin(t/900+f));x.fillRect(a*c.width,b*c.height,2,2)}requestAnimationFrame(draw)})(0);
+const c=document.getElementById('s'),x=c.getContext('2d'),st=Array.from({length:120},()=>[Math.random(),Math.random(),Math.random()*7]),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function draw(t){c.width=innerWidth;c.height=innerHeight;x.fillStyle='#fff';for(const[a,b,f]of st){x.globalAlpha=still?.35:Math.max(0,Math.sin(t/900+f)*.5);x.fillRect(a*c.width,b*c.height,1.5,1.5)}requestAnimationFrame(draw)})(0);
