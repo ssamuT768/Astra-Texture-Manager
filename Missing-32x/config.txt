@@ -1,0 +1,6 @@
+[Positivo] La textura Missing-32x cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+Incluye versiones para OptiCraft y UWP.
+Pack original de ansoni en PvPRP: https://pvprp.com/pack?p=13856
+[Tag] Pink #ec4899
+[Tag] Normal #9ca3af

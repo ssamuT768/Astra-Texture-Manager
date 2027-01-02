@@ -1,0 +1,5 @@
+[Positivo] La textura Bombies80kIce-16x cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+Incluye versiones para OptiCraft y UWP.
+Pack original de Tory en PvPRP: https://pvprp.com/pack?p=343
+[Tag] Normal #9ca3af

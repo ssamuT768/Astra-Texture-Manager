@@ -1,0 +1,6 @@
+[Negativo] La textura Among-32x no cuenta con su propio SkyBox.
+Esta textura es un Port de texturas de java 1.8.9 PvP
+Incluye versiones para OptiCraft y UWP.
+Pack original de Mek en PvPRP: https://pvprp.com/pack?p=12223&or=rec
+[Tag] Blue #3b82f6
+[Tag] Normal #9ca3af
